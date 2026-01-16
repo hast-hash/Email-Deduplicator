@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Deduplicator - データクリーニングツール</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --color-bg: #fafafa;
+            --color-surface: #ffffff;
+            --color-text: #1a1a1a;
+            --color-text-muted: #6b6b6b;
+            --color-primary: #00b4d8;
+            --color-primary-dark: #0096c7;
+            --color-danger: #ef476f;
+            --color-warning: #ffd60a;
+            --color-success: #06ffa5;
+            --color-border: #e5e5e5;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-weight: 900;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--color-text) 0%, var(--color-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--color-text-muted);
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-section {
+            background: var(--color-surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            animation: fadeIn 0.6s ease-out backwards;
+        }
+
+        .input-section:nth-child(1) { animation-delay: 0.1s; }
+        .input-section:nth-child(2) { animation-delay: 0.2s; }
+        .input-section:nth-child(3) { animation-delay: 0.3s; }
+
+        .input-section:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .section-label {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .label-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .data-a .label-indicator { background: var(--color-primary); }
+        .data-b .label-indicator { background: var(--color-warning); }
+        .delete-list .label-indicator { background: var(--color-danger); }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 1rem;
+            border: 2px solid var(--color-border);
+            border-radius: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: var(--color-bg);
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            background: var(--color-surface);
+            box-shadow: 0 0 0 4px rgba(0, 180, 216, 0.1);
+        }
+
+        .helper-text {
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+            margin-top: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .action-bar {
+            text-align: center;
+            margin: 2rem 0;
+            animation: fadeIn 0.6s ease-out 0.4s backwards;
+        }
+
+        button {
+            font-family: 'Work Sans', sans-serif;
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 1rem 3rem;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            background: var(--color-primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .results {
+            background: var(--color-surface);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-top: 2rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .results h2 {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--color-bg);
+            padding: 1.25rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--color-primary);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-family: 'Fraunces', serif;
+            font-weight: 700;
+            font-size: 2rem;
+            color: var(--color-primary);
+        }
+
+        .duplicate-emails {
+            background: #fff5f5;
+            border-left: 4px solid var(--color-danger);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1.5rem 0;
+        }
+
+        .duplicate-emails h3 {
+            color: var(--color-danger);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .email-list {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--color-text);
+            line-height: 1.8;
+        }
+
+        .result-section {
+            margin-top: 2rem;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .result-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .download-btn {
+            padding: 0.5rem 1.5rem;
+            font-size: 0.9rem;
+            background: var(--color-text);
+        }
+
+        .download-btn:hover {
+            background: var(--color-text-muted);
+        }
+
+        .result-data {
+            background: var(--color-bg);
+            border: 2px solid var(--color-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Email Deduplicator</h1>
+            <p class="subtitle">データの重複を検出・削除するクリーニングツール</p>
+        </header>
+
+        <div class="grid">
+            <div class="input-section data-a">
+                <div class="section-label">
+                    <span class="label-indicator"></span>
+                    データ A
+                </div>
+                <textarea id="dataA" placeholder="example1@gmail.com&#10;example2@gmail.com&#10;example3@gmail.com"></textarea>
+                <p class="helper-text">メールアドレスを1行に1つずつ入力してください。</p>
+            </div>
+
+            <div class="input-section data-b">
+                <div class="section-label">
+                    <span class="label-indicator"></span>
+                    データ B
+                </div>
+                <textarea id="dataB" placeholder="example1@gmail.com&#10;example2@gmail.com&#10;example3@gmail.com"></textarea>
+                <p class="helper-text">メールアドレスを1行に1つずつ入力してください。</p>
+            </div>
+
+            <div class="input-section delete-list">
+                <div class="section-label">
+                    <span class="label-indicator"></span>
+                    完全削除リスト
+                </div>
+                <textarea id="deleteList" placeholder="delete@example.com&#10;remove@example.com"></textarea>
+                <p class="helper-text">完全に削除したいメールアドレスを1行に1つずつ入力してください。</p>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button onclick="processData()">
+                <span>🔍 データを処理</span>
+            </button>
+        </div>
+
+        <div id="results" class="results hidden">
+            <h2>
+                <span>📊</span>
+                処理結果
+            </h2>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-label">データA 元の行数</div>
+                    <div class="stat-value" id="originalA">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">データA 処理後</div>
+                    <div class="stat-value" id="filteredA">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">データB 元の行数</div>
+                    <div class="stat-value" id="originalB">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">データB 処理後</div>
+                    <div class="stat-value" id="filteredB">0</div>
+                </div>
+            </div>
+
+            <div id="duplicateSection" class="hidden">
+                <div class="duplicate-emails">
+                    <h3>🔄 重複削除されたメールアドレス</h3>
+                    <div class="email-list" id="duplicateList"></div>
+                </div>
+            </div>
+
+            <div id="deleteSection" class="hidden">
+                <div class="duplicate-emails" style="background: #fffaf0; border-color: var(--color-warning);">
+                    <h3 style="color: #d97706;">🗑️ 完全削除されたメールアドレス</h3>
+                    <div class="email-list" id="deletedList"></div>
+                </div>
+            </div>
+
+            <div class="result-section">
+                <div class="result-header">
+                    <div class="result-title">データA（処理後）</div>
+                    <button class="download-btn" onclick="downloadData('A')">
+                        <span>⬇️ ダウンロード</span>
+                    </button>
+                </div>
+                <div class="result-data" id="resultA"></div>
+            </div>
+
+            <div class="result-section">
+                <div class="result-header">
+                    <div class="result-title">データB（処理後）</div>
+                    <button class="download-btn" onclick="downloadData('B')">
+                        <span>⬇️ ダウンロード</span>
+                    </button>
+                </div>
+                <div class="result-data" id="resultB"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let processedDataA = '';
+        let processedDataB = '';
+
+        function getEmail(line) {
+            return line.trim();
+        }
+
+        function isValidEmail(email) {
+            // 基本的なメールアドレスの正規表現パターン
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailPattern.test(email);
+        }
+
+        function processData() {
+            const dataAText = document.getElementById('dataA').value;
+            const dataBText = document.getElementById('dataB').value;
+            const deleteListText = document.getElementById('deleteList').value;
+
+            if (!dataAText.trim() && !dataBText.trim()) {
+                alert('データAまたはデータBを入力してください。');
+                return;
+            }
+
+            // メールアドレスのみをフィルタリング
+            const dataA = dataAText.trim().split('\n')
+                .map(line => line.trim())
+                .filter(email => email && isValidEmail(email));
+            
+            const dataB = dataBText.trim().split('\n')
+                .map(line => line.trim())
+                .filter(email => email && isValidEmail(email));
+            
+            const deleteEmails = new Set(
+                deleteListText.trim().split('\n')
+                    .map(email => email.trim())
+                    .filter(email => email && isValidEmail(email))
+            );
+
+            // 各データ内の重複を削除（Setを使用して重複を自動削除）
+            const emailsA = new Set(dataA);
+            const emailsB = new Set(dataB);
+
+            // データA、データB間の重複メールアドレスを特定
+            const duplicateEmails = new Set(
+                [...emailsA].filter(email => emailsB.has(email))
+            );
+
+            // すべての削除対象メールアドレス
+            const allDeleteEmails = new Set([...duplicateEmails, ...deleteEmails]);
+
+            // フィルタリング
+            const filteredA = [...emailsA].filter(email => !allDeleteEmails.has(email));
+            const filteredB = [...emailsB].filter(email => !allDeleteEmails.has(email));
+
+            // 結果を表示（出力時に , を追加）
+            processedDataA = filteredA.map(email => email + ',').join('\n');
+            processedDataB = filteredB.map(email => email + ',').join('\n');
+
+            document.getElementById('originalA').textContent = dataA.length;
+            document.getElementById('filteredA').textContent = filteredA.length;
+            document.getElementById('originalB').textContent = dataB.length;
+            document.getElementById('filteredB').textContent = filteredB.length;
+
+            // 重複メールアドレスを表示
+            if (duplicateEmails.size > 0) {
+                document.getElementById('duplicateSection').classList.remove('hidden');
+                document.getElementById('duplicateList').textContent = 
+                    Array.from(duplicateEmails).map(email => `• ${email}`).join('\n');
+            } else {
+                document.getElementById('duplicateSection').classList.add('hidden');
+            }
+
+            // 完全削除リストを表示
+            if (deleteEmails.size > 0) {
+                document.getElementById('deleteSection').classList.remove('hidden');
+                document.getElementById('deletedList').textContent = 
+                    Array.from(deleteEmails).map(email => `• ${email}`).join('\n');
+            } else {
+                document.getElementById('deleteSection').classList.add('hidden');
+            }
+
+            document.getElementById('resultA').textContent = processedDataA || '（データなし）';
+            document.getElementById('resultB').textContent = processedDataB || '（データなし）';
+
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function downloadData(type) {
+            const data = type === 'A' ? processedDataA : processedDataB;
+            const filename = `filtered_data_${type}.txt`;
+
+            const blob = new Blob([data], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+    </script>
+</body>
+</html>
